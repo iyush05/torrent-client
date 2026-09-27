@@ -15,6 +15,14 @@ const App: React.FC = () => {
   const [activeView, setActiveView] = useState('all');
   const [pendingTorrent, setPendingTorrent] = useState<string | null>(null);
   const [pendingMagnet, setPendingMagnet] = useState<string | null>(null);
+  
+  const [speedHistory, setSpeedHistory] = useState<{
+    total: number[];
+    ethernet: number[];
+    wifi: number[];
+    other: number[];
+  }>({ total: [], ethernet: [], wifi: [], other: [] });
+
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Poll torrents and interfaces periodically
@@ -26,6 +34,43 @@ const App: React.FC = () => {
       ]);
       setTorrents(torrentData);
       setInterfaces(interfaceData);
+
+      setSpeedHistory((prev) => {
+        const maxPts = 60;
+        let total = 0, eth = 0, wifi = 0, other = 0;
+        
+        // Backend now sends speeds_by_iface keyed by interface TYPE (WiFi, Ethernet, etc.)
+        const speedByType: Record<string, number> = {};
+        torrentData.forEach(t => {
+          if (t.speeds_by_iface && Object.keys(t.speeds_by_iface).length > 0) {
+            Object.entries(t.speeds_by_iface).forEach(([typeName, speed]) => {
+              speedByType[typeName] = (speedByType[typeName] || 0) + speed;
+            });
+          } else if (t.download_speed > 0) {
+            // Fallback: speeds_by_iface not populated, use primary interface type
+            const primaryIface = interfaceData.find(i => 
+              i.interface_type === 'WiFi' || i.interface_type === 'Ethernet'
+            );
+            const fallbackType = primaryIface ? primaryIface.interface_type : 'Other';
+            speedByType[fallbackType] = (speedByType[fallbackType] || 0) + t.download_speed;
+          }
+        });
+
+        Object.entries(speedByType).forEach(([typeName, speed]) => {
+          total += speed;
+          if (typeName === 'WiFi') wifi += speed;
+          else if (typeName === 'Ethernet') eth += speed;
+          else other += speed;
+        });
+
+        return {
+          total: [...prev.total.slice(-maxPts + 1), total],
+          ethernet: [...prev.ethernet.slice(-maxPts + 1), eth],
+          wifi: [...prev.wifi.slice(-maxPts + 1), wifi],
+          other: [...prev.other.slice(-maxPts + 1), other],
+        };
+      });
+
     } catch (err) {
       console.error('Failed to fetch data:', err);
     }
@@ -166,7 +211,7 @@ const App: React.FC = () => {
               onRefresh={handleRefreshInterfaces}
             />
           ) : activeView === 'graphs' ? (
-            <SpeedGraphs interfaces={interfaces} />
+            <SpeedGraphs history={speedHistory} />
           ) : (
             <TorrentList
               torrents={torrents}

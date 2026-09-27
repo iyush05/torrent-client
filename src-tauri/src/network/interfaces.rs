@@ -202,31 +202,59 @@ impl InterfaceManager {
     }
 }
 
-/// Guess the interface type based on its name
+/// Guess the interface type based on its name (cross-platform)
 fn guess_interface_type(name: &str) -> InterfaceType {
     let name_lower = name.to_lowercase();
+
+    // --- Loopback ---
     if name_lower.starts_with("lo") {
-        InterfaceType::Loopback
-    } else if name_lower.starts_with("en0")
-        || name_lower.contains("wi-fi")
-        || name_lower.contains("wlan")
-        || name_lower.contains("wifi")
-        || name_lower.starts_with("wl")
-    {
-        InterfaceType::WiFi
-    } else if name_lower.starts_with("en")
-        || name_lower.starts_with("eth")
-        || name_lower.contains("ethernet")
-        || name_lower.starts_with("em")
-    {
-        InterfaceType::Ethernet
-    } else if name_lower.contains("tun")
-        || name_lower.contains("tap")
-        || name_lower.contains("vpn")
-        || name_lower.starts_with("utun")
-    {
-        InterfaceType::VPN
-    } else {
-        InterfaceType::Other
+        return InterfaceType::Loopback;
     }
+
+    // --- VPN / Tunnel (check BEFORE WiFi/Ethernet since utun* matches "tun") ---
+    if name_lower.starts_with("utun")      // macOS system tunnels
+        || name_lower.starts_with("tun")   // Linux TUN
+        || name_lower.starts_with("tap")   // Linux TAP
+        || name_lower.contains("vpn")      // Windows/Linux VPN adapters
+        || name_lower.contains("wireguard")
+        || name_lower.contains("wg")
+        || name_lower.starts_with("ppp")   // PPP tunnels
+        || name_lower.starts_with("ipsec") // IPsec
+    {
+        return InterfaceType::VPN;
+    }
+
+    // --- WiFi ---
+    // macOS: en0 is almost always WiFi on modern Macs (laptops & desktops with AirPort)
+    // Windows: interface names contain "Wi-Fi", "WiFi", "Wireless", "WLAN"
+    // Linux: wlan*, wlp*, wl*
+    if name_lower == "en0"                     // macOS primary WiFi
+        || name_lower.contains("wi-fi")        // Windows "Wi-Fi"
+        || name_lower.contains("wifi")         // Generic
+        || name_lower.contains("wireless")     // Windows "Wireless Network Connection"
+        || name_lower.starts_with("wlan")      // Linux wlan0
+        || name_lower.starts_with("wlp")       // Linux predictable naming (wlp2s0)
+        || name_lower.starts_with("wl")        // Linux catch-all wireless
+        || name_lower.starts_with("airport")   // Older macOS
+    {
+        return InterfaceType::WiFi;
+    }
+
+    // --- Ethernet ---
+    // macOS: en1, en2, ... (Thunderbolt Ethernet, USB Ethernet, etc.)
+    // Windows: "Ethernet", "Local Area Connection"
+    // Linux: eth*, enp*, eno*, ens*, em*
+    if name_lower.starts_with("en")            // macOS en1, en2, etc. (en0 caught above as WiFi)
+        || name_lower.starts_with("eth")       // Linux eth0
+        || name_lower.starts_with("enp")       // Linux predictable naming (enp0s3)
+        || name_lower.starts_with("eno")       // Linux on-board (eno1)
+        || name_lower.starts_with("ens")       // Linux slot-based (ens33)
+        || name_lower.starts_with("em")        // Linux em1 (Dell, etc.)
+        || name_lower.contains("ethernet")     // Windows "Ethernet"
+        || name_lower.contains("local area")   // Windows "Local Area Connection"
+    {
+        return InterfaceType::Ethernet;
+    }
+
+    InterfaceType::Other
 }

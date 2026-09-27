@@ -300,15 +300,22 @@ impl TorrentEngine {
                     leechers: state.leechers,
                     speeds_by_iface: {
                         let im = self.interface_manager.read();
-                        let mut friendly_speeds = HashMap::new();
+                        let all_ifaces = im.get_interfaces();
+                        let mut type_speeds: HashMap<String, f64> = HashMap::new();
                         for (iface_name, speed) in &state.speeds_by_iface {
-                            let friendly_name = im.get_interfaces().iter()
+                            let iface_type = all_ifaces.iter()
                                 .find(|i| i.name == *iface_name)
-                                .map(|i| format!("{} ({})", i.interface_type, i.name))
-                                .unwrap_or_else(|| iface_name.clone());
-                            friendly_speeds.insert(friendly_name, *speed);
+                                .map(|i| i.interface_type.to_string())
+                                .unwrap_or_else(|| {
+                                    // For "default" or "unknown", try to resolve to the primary interface type
+                                    all_ifaces.iter()
+                                        .find(|i| i.interface_type.to_string() == "WiFi" || i.interface_type.to_string() == "Ethernet")
+                                        .map(|i| i.interface_type.to_string())
+                                        .unwrap_or_else(|| "Other".to_string())
+                                });
+                            *type_speeds.entry(iface_type).or_insert(0.0) += speed;
                         }
-                        friendly_speeds
+                        type_speeds
                     },
                 }
             })
