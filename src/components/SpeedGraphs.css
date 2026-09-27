@@ -1,0 +1,51 @@
+.speed-graphs-view {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 8px 24px 32px 24px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.graphs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 24px;
+}
+
+.big-graph-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.big-graph-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.big-graph-header h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.big-graph-speed {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 15px currentColor;
+}
+
+.big-graph-svg-container {
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--border-glass);
+}

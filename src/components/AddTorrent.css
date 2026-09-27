@@ -1,0 +1,41 @@
+.add-torrent-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.add-btn {
+  padding: 9px 20px;
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.magnet-input-form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--bg-tertiary);
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  animation: slideIn 0.3s ease-out;
+}
+
+.magnet-input {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  width: 300px;
+  font-size: 13px;
+  outline: none;
+}
+
+.magnet-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
